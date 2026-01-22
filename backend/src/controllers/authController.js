@@ -15,21 +15,27 @@ export const registerUser = async (req, res) => {
       return res.status(400).json({ message: "All fields are required" });
     }
 
+    if(password.length < 6){
+      return res.status(400).json({message : "password must contain at least 6 characters"});
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailRegex.test(email)) {
+    return res.status(400).json({ message: "Invalid email format" });
+    }
+
     // 2. Check if user exists
     const userExists = await User.findOne({ email });
     if (userExists) {
       return res.status(400).json({ message: "User already exists" });
     }
 
-    // 3. Hash password
-    const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(password, salt);
-
     // 4. Save user
     const user = await User.create({
       name,
       email,
-      password: hashedPassword,
+      password
     });
 
     res.status(201).json({
@@ -44,7 +50,6 @@ export const registerUser = async (req, res) => {
 
 //Login Controller
 
-
 export const loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -57,13 +62,13 @@ export const loginUser = async (req, res) => {
     // 2. Find user
     const user = await User.findOne({ email });
     if (!user) {
-      return res.status(400).json({ message: "Invalid credentials" });
+      return res.status(401).json({ message: "Invalid credentials" });
     }
 
     // 3. Compare password
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) {
-      return res.status(400).json({ message: "Invalid credentials" });
+    const isPasswordCorrect = await user.matchPassword(password);
+    if (!isPasswordCorrect) {
+      return res.status(401).json({ message: "Invalid email or password" });
     }
 
     // 4. Generate token

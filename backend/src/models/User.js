@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import bcrypt, { genSalt } from "bcrypt";
+import bcrypt from "bcrypt";
 
 const userSchema = new mongoose.Schema(
   {
@@ -18,24 +18,22 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    isVerified: {
+      type: Boolean,
+      default: false,
+    },
+    emailVerificationToken: String,
+    emailVerificationExpiry: Date,
   },
   { timestamps: true }
 );
 
-userSchema.pre("save",async function(next){
+userSchema.pre("save",async function(){
 
-  if(!this.isModified("password")) return next();
+  if(!this.isModified("password")) return;
 
-  try {
-
-    const salt = await bcrypt.genSalt(10);
-    this.password = await bcrypt.hash(this.password,salt);
-
-    next();
-  } catch (error) {
-
-    next(error);
-  }
+  const salt = await bcrypt.genSalt(10);
+  this.password = await bcrypt.hash(this.password,salt);
 
 });
 
